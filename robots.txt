@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Sitemap: https://bsk.bz/sitemap.xml
+Sitemap: https://bsk.bz/learn/sitemap.xml
