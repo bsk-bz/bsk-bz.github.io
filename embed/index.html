@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src https://uat.lumascanner.com https://dev.lumascanner.com; form-action 'self'; base-uri 'none'">
+<title>LumaScanner embed test</title>
+<style>
+  body { font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 1100px; margin: 32px auto; padding: 0 20px; color: #1d1d1f; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .tag { color: #6e6e73; margin: 0 0 20px; }
+  .card { border: 1px solid #d2d2d7; border-radius: 12px; padding: 14px 18px; margin: 16px 0; }
+  form { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; }
+  label { display: flex; flex-direction: column; font-size: 14px; color: #424245; }
+  input, select { font: inherit; padding: 6px 8px; border: 1px solid #d2d2d7; border-radius: 8px; }
+  input[name="tenant"] { width: 22em; }
+  button { font: inherit; padding: 7px 14px; border: 0; border-radius: 8px; background: #0066cc; color: #fff; cursor: pointer; }
+  button.secondary { background: #e8e8ed; color: #1d1d1f; }
+  .error { border-color: #d70015; color: #d70015; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  code { word-break: break-all; }
+  iframe { display: block; width: 100%; height: 80vh; border: 1px solid #d2d2d7; border-radius: 12px; }
+  a { color: #0066cc; }
+</style>
+</head>
+<body>
+<h1>LumaScanner embed test</h1>
+<p class="tag">A test host page. It frames one tenant's LumaScanner capture page, the way a customer's site would.</p>
+
+<form method="get" action="./" class="card">
+  <label>Environment
+    <select name="env">
+      <option value="uat">UAT</option>
+      <option value="dev">Dev</option>
+    </select>
+  </label>
+  <label>Tenant id
+    <input name="tenant" required autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+  </label>
+  <label>Job id (optional)
+    <input name="job" autocomplete="off" spellcheck="false">
+  </label>
+  <button type="submit">Load</button>
+</form>
+
+<div id="status" class="card" hidden></div>
+
+<div id="actions" class="actions" hidden>
+  <button id="sign-out" class="secondary" type="button">Send sign-out to the frame</button>
+  <a id="open" target="_blank" rel="noopener noreferrer">Open the framed page in a new tab</a>
+</div>
+
+<iframe id="luma" title="LumaScanner" allow="camera" hidden></iframe>
+
+<script src="embed.js"></script>
+</body>
+</html>
