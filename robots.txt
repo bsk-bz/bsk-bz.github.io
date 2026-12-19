@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /embed/
 Sitemap: https://bsk.bz/sitemap.xml
 Sitemap: https://bsk.bz/learn/sitemap.xml
