@@ -5,55 +5,219 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src https://uat.lumascanner.com https://dev.lumascanner.com https://platform.lumascanner.com; form-action 'self'; base-uri 'none'">
 <title>LumaScanner embed test</title>
 <style>
-  body { font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 1100px; margin: 32px auto; padding: 0 20px; color: #1d1d1f; }
-  h1 { font-size: 28px; margin: 0 0 4px; }
-  .tag { color: #6e6e73; margin: 0 0 20px; }
-  .card { border: 1px solid #d2d2d7; border-radius: 12px; padding: 14px 18px; margin: 16px 0; }
-  form { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; }
-  label { display: flex; flex-direction: column; font-size: 14px; color: #424245; }
-  input, select { font: inherit; padding: 6px 8px; border: 1px solid #d2d2d7; border-radius: 8px; }
-  input[name="tenant"] { width: 22em; }
-  button { font: inherit; padding: 7px 14px; border: 0; border-radius: 8px; background: #0066cc; color: #fff; cursor: pointer; }
-  button.secondary { background: #e8e8ed; color: #1d1d1f; }
-  .error { border-color: #d70015; color: #d70015; }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  code { word-break: break-all; }
-  iframe { display: block; width: 100%; height: 80vh; border: 1px solid #d2d2d7; border-radius: 12px; }
-  a { color: #0066cc; }
+  :root {
+    --bg: #04050d; --ink: #eef1ff; --muted: #9aa3c7; --faint: #6a73a0;
+    --line: rgba(160, 175, 255, .14); --glass: rgba(18, 22, 48, .55);
+    --cyan: #4de8ff; --violet: #8b5cff; --pink: #ff4fd8; --ok: #3ef0a8; --bad: #ff5c7a; --warn: #ffc857;
+    --grad: linear-gradient(100deg, var(--cyan), var(--violet) 55%, var(--pink));
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--bg);
+    font: 15px/1.55 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }
+
+  /* Hyperdrive backdrop: nebula glow and radial light streaks */
+  .space { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .space::before { content: ""; position: absolute; inset: -20%;
+    background:
+      radial-gradient(40% 35% at 50% 38%, rgba(139, 92, 255, .35), transparent 70%),
+      radial-gradient(30% 30% at 30% 70%, rgba(77, 232, 255, .18), transparent 70%),
+      radial-gradient(25% 25% at 75% 65%, rgba(255, 79, 216, .14), transparent 70%); }
+  .space::after { content: ""; position: absolute; left: 50%; top: 38%; width: 260vmax; height: 260vmax;
+    transform: translate(-50%, -50%);
+    background: repeating-conic-gradient(from 0deg, rgba(200, 220, 255, 0) 0deg .9deg, rgba(200, 220, 255, .35) 1deg, rgba(200, 220, 255, 0) 1.15deg 3.7deg);
+    -webkit-mask: radial-gradient(circle, transparent 6%, #000 22%, transparent 48%);
+            mask: radial-gradient(circle, transparent 6%, #000 22%, transparent 48%);
+    opacity: .5; animation: warp 14s linear infinite; }
+  @keyframes warp { to { transform: translate(-50%, -50%) rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .space::after { animation: none; } * { transition: none !important; } }
+
+  main { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 56px 20px 80px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid var(--line);
+    border-radius: 999px; background: rgba(255,255,255,.04); color: var(--muted); font-size: 13px; letter-spacing: .02em; }
+  .badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  h1 { margin: 18px 0 10px; font-size: clamp(34px, 6vw, 58px); line-height: 1.04; letter-spacing: -.03em; font-weight: 750; }
+  h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { margin: 0 0 36px; max-width: 620px; color: var(--muted); font-size: 17px; }
+
+  .panel { background: var(--glass); border: 1px solid var(--line); border-radius: 22px;
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 30px 80px -30px rgba(80, 60, 255, .45), inset 0 1px 0 rgba(255,255,255,.06); }
+
+  /* Steps */
+  .steps { padding: 8px 28px; margin: 0; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .step { display: grid; grid-template-columns: 40px 1fr; gap: 18px; padding: 22px 0; }
+  .step + .step { border-top: 1px solid var(--line); }
+  .num { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    border: 1px solid var(--line); color: var(--muted); background: rgba(255,255,255,.03); transition: .25s; }
+  .step.done .num { color: #061018; background: var(--grad); border-color: transparent; box-shadow: 0 0 20px rgba(139,92,255,.6); }
+  .step h2, .step legend { margin: 5px 0 4px; padding: 0; font-size: 17px; font-weight: 650; }
+  .help { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+
+  /* Environment cards (radio buttons) */
+  .envs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .env { position: relative; display: block; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.025); cursor: pointer; transition: .2s; }
+  .env:hover { border-color: rgba(160,175,255,.32); background: rgba(255,255,255,.05); }
+  .env input { position: absolute; opacity: 0; pointer-events: none; }
+  .env b { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .env small { display: block; margin-top: 2px; color: var(--faint); font-size: 12.5px; font-family: var(--mono); }
+  .tag { margin-left: auto; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .tag.test { color: var(--cyan); background: rgba(77,232,255,.1); }
+  .tag.hot { color: var(--pink); background: rgba(255,79,216,.12); }
+  .env:has(input:checked) { border-color: transparent;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--grad) border-box;
+    box-shadow: 0 0 0 4px rgba(139,92,255,.15), 0 10px 30px -10px rgba(139,92,255,.6); }
+  .env:has(input:focus-visible) { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  .note { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; font-size: 13.5px;
+    color: var(--warn); background: rgba(255,200,87,.08); border: 1px solid rgba(255,200,87,.22); }
+
+  /* Tenant id */
+  .field { position: relative; }
+  .field input { width: 100%; padding: 14px 44px 14px 16px; border-radius: 14px; border: 1px solid var(--line);
+    background: rgba(4,5,13,.6); color: var(--ink); font: 15px var(--mono); outline: none; transition: .2s; }
+  .field input::placeholder { color: var(--faint); }
+  .field input:focus { border-color: var(--violet); box-shadow: 0 0 0 4px rgba(139,92,255,.2); }
+  .field.is-ok input { border-color: rgba(62,240,168,.45); }
+  .field.is-bad input { border-color: rgba(255,92,122,.55); }
+  .mark { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-weight: 700; }
+  .field.is-ok .mark { color: var(--ok); }
+  .field.is-bad .mark { color: var(--bad); }
+  .check { margin: 8px 0 0; font-size: 13px; color: var(--faint); min-height: 1.55em; }
+  .check.ok { color: var(--ok); }
+  .check.bad { color: var(--bad); }
+
+  /* Launch */
+  .launch { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .go { padding: 15px 26px; border: 0; border-radius: 14px; background: var(--grad); color: #060816; font: inherit; font-weight: 750;
+    font-size: 16px; cursor: pointer; box-shadow: 0 10px 40px -8px rgba(139,92,255,.8); transition: transform .15s, box-shadow .15s, opacity .2s; }
+  .go:hover { transform: translateY(-1px); box-shadow: 0 14px 44px -8px rgba(139,92,255,.95); }
+  .go:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  .go[aria-disabled="true"] { opacity: .45; box-shadow: none; transform: none; cursor: not-allowed; }
+  .preview { flex: 1 1 320px; min-width: 0; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--line); color: var(--muted); font-size: 13px; }
+  .preview code { display: block; color: var(--ink); font: 12.5px var(--mono); word-break: break-all; margin-top: 2px; }
+  .preview code.empty { color: var(--faint); }
+
+  /* Status */
+  .status { margin-top: 20px; padding: 14px 18px; border-radius: 14px; font-size: 14px; border: 1px solid rgba(255,92,122,.4);
+    background: rgba(255,92,122,.08); color: #ffd1da; }
+
+  /* Live frame */
+  .live { margin-top: 28px; overflow: hidden; scroll-margin-top: 20px; }
+  .chrome { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .dots { display: flex; gap: 6px; } .dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.15); }
+  .url { flex: 1; min-width: 0; padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,.35); color: var(--muted);
+    font: 12.5px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--warn); white-space: nowrap; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; animation: pulse 1.2s ease-in-out infinite; }
+  .pill.ok { color: var(--ok); } .pill.ok i { animation: none; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  iframe { display: block; width: 100%; height: 78vh; min-height: 480px; border: 0; background: #fff; }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 16px; border-top: 1px solid var(--line); }
+  .ghost { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.04); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; text-decoration: none; transition: .2s; }
+  .ghost:hover { background: rgba(255,255,255,.09); border-color: rgba(160,175,255,.32); }
+  .ghost:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .toast { align-self: center; color: var(--ok); font-size: 13px; }
+
+  /* Help */
+  .guide { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 28px; }
+  .tip { padding: 18px; }
+  .tip h3 { margin: 0 0 6px; font-size: 14px; font-weight: 650; }
+  .tip p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .tip .ico { font-size: 18px; margin-bottom: 8px; display: block; }
+
+  @media (max-width: 720px) {
+    main { padding-top: 36px; }
+    .steps { padding: 4px 18px; }
+    .step { grid-template-columns: 1fr; gap: 10px; }
+    .envs, .guide { grid-template-columns: 1fr; }
+    iframe { height: 70vh; }
+  }
 </style>
 </head>
 <body>
-<h1>LumaScanner embed test</h1>
-<p class="tag">A test host page. It frames one tenant's LumaScanner capture page, the way a customer's site would.</p>
+<div class="space" aria-hidden="true"></div>
+<main>
+  <span class="badge"><i></i>LumaScanner · embed test host</span>
+  <h1>Launch a capture page<br><span>inside any site.</span></h1>
+  <p class="lede">Frame one tenant's LumaScanner capture page here, exactly the way a customer's website would. Three steps and you're in.</p>
 
-<form method="get" action="./" class="card">
-  <label>Environment
-    <select name="env">
-      <option value="uat">UAT</option>
-      <option value="dev">Dev</option>
-      <option value="prod">Prod</option>
-    </select>
-  </label>
-  <label>Tenant id
-    <input name="tenant" required autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
-  </label>
-  <label>Job id (optional)
-    <input name="job" autocomplete="off" spellcheck="false">
-  </label>
-  <button type="submit">Load</button>
-</form>
+  <form method="get" action="./" class="panel steps" novalidate>
+    <fieldset class="step done" id="step-env">
+      <div class="num" aria-hidden="true">1</div>
+      <div>
+        <legend>Choose an environment</legend>
+        <p class="help">Where the capture page comes from. Use UAT or Dev for testing, Prod for the live service.</p>
+        <div class="envs">
+          <label class="env"><input type="radio" name="env" value="uat" checked><b>UAT <span class="tag test">Test</span></b><small>uat.lumascanner.com</small></label>
+          <label class="env"><input type="radio" name="env" value="dev"><b>Dev <span class="tag test">Test</span></b><small>dev.lumascanner.com</small></label>
+          <label class="env"><input type="radio" name="env" value="prod"><b>Prod <span class="tag hot">Live</span></b><small>platform.lumascanner.com</small></label>
+        </div>
+        <p class="note" id="prod-note" hidden>Heads up: Prod is the live service. Anything you capture there is real.</p>
+      </div>
+    </fieldset>
 
-<div id="status" class="card" hidden></div>
+    <div class="step" id="step-tenant">
+      <div class="num" aria-hidden="true">2</div>
+      <div>
+        <h2><label for="tenant">Paste the tenant id</label></h2>
+        <p class="help" id="tenant-help">The tenant's UUID from LumaScanner admin: 32 hex characters in groups of 8-4-4-4-12.</p>
+        <div class="field" id="tenant-field">
+          <input id="tenant" name="tenant" required autocomplete="off" spellcheck="false" inputmode="text"
+                 placeholder="00000000-0000-0000-0000-000000000000" aria-describedby="tenant-help tenant-check">
+          <span class="mark" id="tenant-mark" aria-hidden="true"></span>
+        </div>
+        <p class="check" id="tenant-check" aria-live="polite"></p>
+      </div>
+    </div>
 
-<div id="actions" class="actions" hidden>
-  <button id="sign-out" class="secondary" type="button">Send sign-out to the frame</button>
-  <a id="open" target="_blank" rel="noopener noreferrer">Open the framed page in a new tab</a>
-</div>
+    <div class="step" id="step-go">
+      <div class="num" aria-hidden="true">3</div>
+      <div>
+        <h2>Launch</h2>
+        <p class="help">The capture page loads in a frame below. This page's link keeps your choices, so you can share it to repeat the test.</p>
+        <div class="launch">
+          <button class="go" type="submit" id="go">Launch capture page →</button>
+          <div class="preview">Will frame
+            <code id="preview" class="empty">Paste a tenant id to see the address</code></div>
+        </div>
+      </div>
+    </div>
+  </form>
 
-<iframe id="luma" title="LumaScanner" allow="camera" hidden></iframe>
+  <div id="status" class="status" role="alert" hidden></div>
+
+  <section id="live" class="panel live" aria-label="Framed capture page" hidden>
+    <div class="chrome">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="url" id="frame-url"></div>
+      <span class="pill" id="pill" role="status"><i></i><span id="pill-text">Loading</span></span>
+    </div>
+    <iframe id="luma" title="LumaScanner capture page" allow="camera"></iframe>
+    <div class="tools">
+      <a class="ghost" id="open" target="_blank" rel="noopener noreferrer">↗ Open in new tab</a>
+      <button class="ghost" id="copy" type="button">⧉ Copy test link</button>
+      <button class="ghost" id="sign-out" type="button">⏻ Send sign-out to the frame</button>
+      <span class="toast" id="toast" role="status"></span>
+    </div>
+  </section>
+
+  <section class="guide" aria-label="What to expect">
+    <div class="panel tip"><span class="ico" aria-hidden="true">🛡️</span><h3>"Refused to connect"?</h3><p id="tip-refused">This site isn't on the tenant's allowed host list for that environment yet. Ask for it to be added.</p></div>
+    <div class="panel tip"><span class="ico" aria-hidden="true">🔑</span><h3>See "Open in LumaScanner"?</h3><p>The frame is signed out. Signing in inside the frame comes in a later release.</p></div>
+    <div class="panel tip"><span class="ico" aria-hidden="true">📷</span><h3>Camera prompt</h3><p>The frame asks for camera access to capture. Allow it in your browser to test the full flow.</p></div>
+  </section>
+</main>
 
 <script src="embed.js"></script>
 </body>
