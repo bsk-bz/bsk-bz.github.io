@@ -6,6 +6,7 @@
   const HOSTS = {
     uat: 'https://uat.lumascanner.com',
     dev: 'https://dev.lumascanner.com',
+    prod: 'https://platform.lumascanner.com',
   };
   const TENANT_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const JOB_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
@@ -37,7 +38,7 @@
     return;
   }
   if (!(env in HOSTS)) {
-    show('Pick UAT or Dev.', true);
+    show('Pick UAT, Dev or Prod.', true);
     return;
   }
   if (!TENANT_PATTERN.test(tenant)) {
